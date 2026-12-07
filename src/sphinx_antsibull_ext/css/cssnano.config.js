@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 module.exports = {
-  preset: [
-    'default',
-    {
-      discardComments: false
-    }
-  ]
+  options: {
+    discardComments: {
+      remove: () => false,
+    },
+  },
 }
