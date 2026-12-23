@@ -13,7 +13,7 @@ antsibull.schemas.docs.ansible_doc to handle all of their validation needs.
 from __future__ import annotations
 
 from .callback import CallbackDocSchema, CallbackSchema
-from .eda import EDADocSchema, EDAReturnSchema, EDASchema
+from .eda import EDADocSchema, EDASchema
 from .module import ModuleDocSchema, ModuleSchema
 from .plugin import (
     PluginDocSchema,
@@ -59,7 +59,7 @@ _EDA_PLUGIN_SCHEMA_RECORD = {
     "top": EDASchema,
     "doc": EDADocSchema,
     "examples": PluginExamplesSchema,
-    "return": EDAReturnSchema,
+    "return": PluginReturnSchema,
 }
 
 

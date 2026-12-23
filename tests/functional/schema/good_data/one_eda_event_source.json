@@ -23,6 +23,11 @@
             "short_description": "Receive events from foo"
         },
         "examples": "\n- ns.col2.foo:\n    foo: Some foo.\n    bar: 3\n",
-        "return": null
+        "return": {
+            "foo": {
+                "description": "Some value.",
+                "type": "str"
+            }
+        }
     }
 }

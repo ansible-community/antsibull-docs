@@ -370,11 +370,16 @@ Facts returned by this module are added/updated in the ``hostvars`` host facts a
 .. Return values
 
 {% if returndocs -%}
-{%   if plugin_type not in ['lookup', 'filter', 'test'] %}
+{%   if plugin_type in ['eda_event_source', 'eda_event_filter'] %}
+Returned Event Format
+---------------------
+{%   elif plugin_type not in ['lookup', 'filter', 'test'] %}
 {#     This only makes sense for plugins which can return more than one value. #}
 Return Values
 -------------
+{%     if plugin_type == 'module' %}
 Common return values are documented :ref:`here <common_return_values>`, the following are the fields unique to this @{ plugin_type | plugin_type_name }@:
+{%     endif %}
 {%   else %}
 Return Value
 ------------

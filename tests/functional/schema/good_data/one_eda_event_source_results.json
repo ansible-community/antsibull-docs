@@ -54,7 +54,21 @@
             },
             "examples": "\n- ns.col2.foo:\n    foo: Some foo.\n    bar: 3\n",
             "examples_format": "yaml",
-            "return_": {}
+            "return_": {
+                "foo": {
+                    "description": [
+                        "Some value."
+                    ],
+                    "choices": [],
+                    "elements": "str",
+                    "returned": "success",
+                    "sample": null,
+                    "type": "str",
+                    "version_added": "historical",
+                    "version_added_collection": "",
+                    "contains": {}
+                }
+            }
         }
     }
 }
