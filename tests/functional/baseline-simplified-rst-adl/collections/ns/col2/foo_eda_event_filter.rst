@@ -80,3 +80,36 @@ Examples
       filters:
         - ns.col2.foo:
             overwrite: false
+
+
+
+
+Returned Event Format
+---------------------
+
+.. raw:: html
+
+  <table style="width: 100%;">
+  <thead>
+    <tr>
+    <th><p>Key</p></th>
+    <th><p>Description</p></th>
+  </tr>
+  </thead>
+  <tbody>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="return-foo"></div>
+      <p style="display: inline;"><strong>foo</strong></p>
+      <a class="ansibleOptionLink" href="#return-foo" title="Permalink to this return value"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">string</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>Some value.</p>
+      <p style="margin-top: 8px;"><b>Returned:</b> success</p>
+    </td>
+  </tr>
+  </tbody>
+  </table>

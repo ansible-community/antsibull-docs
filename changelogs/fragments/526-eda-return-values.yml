@@ -1,0 +1,2 @@
+minor_changes:
+  - "EDA event source/filter plugins can now document return values (https://github.com/ansible-community/antsibull-docs/issues/517, https://github.com/ansible-community/antsibull-docs/pull/526)."

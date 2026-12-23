@@ -7,12 +7,10 @@
 
 from __future__ import annotations
 
-import typing as t
-
 import pydantic as p
 
 from .base import BaseModel, DocSchema, OptionsSchema
-from .plugin import PluginExamplesSchema
+from .plugin import PluginExamplesSchema, PluginReturnSchema
 
 
 class InnerEDAOptionsSchema(OptionsSchema):
@@ -47,19 +45,10 @@ class _Empty(BaseModel):
     pass
 
 
-class EDAReturnSchema(BaseModel):
-    return_: t.Annotated[_Empty, p.Field(alias="return")] = _Empty()
-
-    @p.field_validator("return_", mode="before")
-    @classmethod
-    def accept_none(cls, obj):
-        return {} if obj is None else obj
-
-
 class EDASchema(
     EDADocSchema,
     PluginExamplesSchema,
-    EDAReturnSchema,
+    PluginReturnSchema,
     BaseModel,
 ):
     """Documentation for EDA plugins."""

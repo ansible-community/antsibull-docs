@@ -27,6 +27,13 @@ EXAMPLES = r"""
         overwrite: false
 """
 
+RETURN = r"""
+foo:
+  type: str
+  description:
+    - Some value.
+"""
+
 
 def main(
     event: dict[str, t.Any],

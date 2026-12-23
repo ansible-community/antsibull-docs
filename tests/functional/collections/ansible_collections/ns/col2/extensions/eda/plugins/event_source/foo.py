@@ -32,6 +32,41 @@ EXAMPLES = r"""
     bar: 3
 """
 
+RETURN = r"""
+foo_event:
+  description: A foo event.
+  type: dict
+  returned: always
+  contains:
+    metadata:
+      description: Event metadata. All event types have the same keys.
+      type: dict
+      returned: always
+      contains:
+        foo:
+          description: The magic foo.
+          type: str
+        event_type:
+          description: The event type.
+          type: str
+          choices:
+            - foo
+            - bar
+          sample: foo
+        version:
+          description: Event format version.
+          type: str
+          sample: "1.0.0"
+    event:
+      description: The event data. The keys depend on RV(foo_event.metadata.event_type).
+      type: dict
+      returned: always
+      sample:
+        foo: 123
+        bar: 987
+        something: else
+"""
+
 
 async def main(queue: asyncio.Queue[t.Any], args: dict[str, t.Any]) -> None:
     """Receive events via AWS CloudTrail."""
