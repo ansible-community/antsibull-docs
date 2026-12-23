@@ -1321,3 +1321,18 @@ releases:
       - 2.29.2.yml
       - 516-eda-refs.yml
     release_date: '2026-11-25'
+  2.30.0:
+    changes:
+      bugfixes:
+        - Replace internal extras with PEP735 dependency groups. This has no effect
+          on users, unless you for some reason used one of these internal, undocumented
+          extras (https://github.com/ansible-community/antsibull-docs/pull/518).
+      minor_changes:
+        - EDA event source/filter plugins can now document return values (https://github.com/ansible-community/antsibull-docs/issues/517,
+          https://github.com/ansible-community/antsibull-docs/pull/526).
+      release_summary: Feature release.
+    fragments:
+      - 2.30.0.yml
+      - 526-eda-return-values.yml
+      - dep-groups.yml
+    release_date: '2026-12-23'

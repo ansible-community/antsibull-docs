@@ -4,6 +4,24 @@ antsibull-docs -- Ansible Documentation Build Scripts Release Notes
 
 .. contents:: Topics
 
+v2.30.0
+=======
+
+Release Summary
+---------------
+
+Feature release.
+
+Minor Changes
+-------------
+
+- EDA event source/filter plugins can now document return values (https://github.com/ansible-community/antsibull-docs/issues/517, https://github.com/ansible-community/antsibull-docs/pull/526).
+
+Bugfixes
+--------
+
+- Replace internal extras with PEP735 dependency groups. This has no effect on users, unless you for some reason used one of these internal, undocumented extras (https://github.com/ansible-community/antsibull-docs/pull/518).
+
 v2.29.2
 =======
 
