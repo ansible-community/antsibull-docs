@@ -200,7 +200,7 @@ jobs:
     name: 'Build stable docsite'
     runs-on: ubuntu-latest
     env:
-      MAJOR_VERSION: 10
+      MAJOR_VERSION: 15
 
     steps:
       - name: Check out antsibull-docs
@@ -292,7 +292,7 @@ jobs:
     name: 'Build devel docsite'
     runs-on: ubuntu-latest
     env:
-      MAJOR_VERSION: 11
+      MAJOR_VERSION: 16
 
     steps:
       - name: Check out antsibull-docs
