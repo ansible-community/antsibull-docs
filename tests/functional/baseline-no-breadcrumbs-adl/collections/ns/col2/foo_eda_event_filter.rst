@@ -149,6 +149,60 @@ Examples
 
 .. Return values
 
+Returned Event Format
+---------------------
+
+.. tabularcolumns:: \X{1}{3}\X{2}{3}
+
+.. list-table::
+  :width: 100%
+  :widths: auto
+  :header-rows: 1
+  :class: longtable ansible-option-table
+
+  * - Key
+    - Description
+
+  * - .. raw:: html
+
+        <div class="ansible-option-cell">
+        <div class="ansibleOptionAnchor" id="return-foo"></div>
+
+      .. _ansible_collections.ns.col2.foo_eda_event_filter__return-foo:
+
+      .. rst-class:: ansible-option-title
+
+      **foo**
+
+      .. raw:: html
+
+        <a class="ansibleOptionLink" href="#return-foo" title="Permalink to this return value"></a>
+
+      .. ansible-option-type-line::
+
+        :ansible-option-type:`string`
+
+      .. raw:: html
+
+        </div>
+
+    - .. raw:: html
+
+        <div class="ansible-option-cell">
+
+      Some value.
+
+
+      .. rst-class:: ansible-option-line
+
+      :ansible-option-returned-bold:`Returned:` success
+
+
+      .. raw:: html
+
+        </div>
+
+
 
 ..  Status (Presently only deprecated)
 
