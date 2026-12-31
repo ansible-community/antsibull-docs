@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 from collections.abc import Mapping
+from pathlib import Path
 
 import asyncio_pool  # type: ignore[import]
 from antsibull_core import app_context
@@ -18,6 +20,10 @@ from antsibull_core.schemas.collection_meta import (
     CollectionsMetadata,
     RemovedCollectionMetadata,
 )
+from antsibull_docutils.utils import parse_document
+from antsibull_fileutils.io import read_file
+from docutils import nodes
+from docutils.parsers.rst import Directive, directives, roles
 from jinja2 import Template
 from packaging.specifiers import SpecifierSet
 
@@ -361,10 +367,168 @@ async def output_collection_tombstones(
     flog.debug("Leave")
 
 
+EDIT_ON_GITHUB_DESCRIPTION_QUERY = (
+    "?description=%23%23%23%23%23%20SUMMARY%0A%3C!---%20Your%20description%20here%20--%3E"
+    "%0A%0A%0A%23%23%23%23%23%20ISSUE%20TYPE%0A-%20Docs%20Pull%20Request"
+    "%0A%0A%2Blabel:%20docsite_pr"
+)
+
+
+_NEWLINE_RE = re.compile(r"\r\n|\n|\r")
+# Match docutils.statemachine.string2lines(..., convert_whitespace=True):
+# str.splitlines() separators excluding \v and \f (which docutils converts to spaces).
+_DOCUTILS_LINE_BREAK_CHARS = "\r\n\x1c\x1d\x1e\x85\u2028\u2029"
+_SPLIT_LINES_RE = re.compile(
+    r"[^\r\n\x1c-\x1e\x85\u2028\u2029]*(?:\r\n|[\r\n\x1c-\x1e\x85\u2028\u2029])"
+    r"|[^\r\n\x1c-\x1e\x85\u2028\u2029]+"
+)
+
+
+class _PreBibliographicRawDirective(Directive):
+    """Lightweight placeholder for ``.. raw::`` so docutils emits a PreBibliographic node."""
+
+    required_arguments = 1
+    optional_arguments = 0
+    final_argument_whitespace = True
+    has_content = True
+    option_spec = {  # type: ignore[assignment]
+        "file": directives.path,
+        "url": directives.uri,
+        "encoding": directives.encoding,
+        "class": directives.class_option,
+        "name": directives.unchanged,
+    }
+
+    def run(self) -> list[nodes.Node]:
+        return [nodes.raw("", "")]
+
+
+class _NonBibliographicDirective(Directive):
+    """Placeholder for directives Sphinx maps to non-PreBibliographic nodes (e.g. ``class``)."""
+
+    required_arguments = 1
+    optional_arguments = 0
+    final_argument_whitespace = True
+    has_content = True
+
+    def run(self) -> list[nodes.Node]:
+        return [nodes.container()]
+
+
+def _parse_rst_isolated(content: str) -> nodes.document:
+    # pylint: disable=protected-access
+    saved_directives = directives._directives.copy()
+    saved_roles = roles._roles.copy()
+    try:
+        directives._directives.clear()
+        roles._roles.clear()
+        directives._directives["raw"] = _PreBibliographicRawDirective
+        # Sphinx overrides docutils's ``.. class::`` with ``py:class`` (non-PreBibliographic),
+        # while keeping docutils's class directive under ``.. rst-class::``.
+        directives._directives["class"] = _NonBibliographicDirective
+        return parse_document(content, parser_name="restructuredtext")
+    finally:
+        directives._directives.clear()
+        directives._directives.update(saved_directives)
+        roles._roles.clear()
+        roles._roles.update(saved_roles)
+
+
+def _detect_newline(content: str) -> str:
+    match = _NEWLINE_RE.search(content)
+    return match.group(0) if match else "\n"
+
+
+def _starts_with_indented_line(content: str) -> bool:
+    for line in _SPLIT_LINES_RE.findall(content):
+        stripped = line.rstrip(_DOCUTILS_LINE_BREAK_CHARS)
+        if stripped.strip(" \t\f\v"):
+            return stripped[0] in " \t\f\v"
+    return False
+
+
+def _prepend_github_url(bom: str, field_line: str, newline: str, content: str) -> str:
+    if _starts_with_indented_line(content):
+        return f"{bom}{field_line}{newline}..{newline}{newline}{content}"
+    return f"{bom}{field_line}{newline}{content}"
+
+
+def _find_leading_field_list(document: nodes.document) -> nodes.field_list | None:
+    for child in document.children:
+        if isinstance(child, nodes.system_message):
+            if any(
+                "Unknown directive type" in part.astext() for part in child.children
+            ):
+                return None
+            continue
+        if isinstance(child, nodes.PreBibliographic):
+            continue
+        return child if isinstance(child, nodes.field_list) else None
+    return None
+
+
+def _has_github_url_field(field_list: nodes.field_list) -> bool:
+    return any(
+        isinstance(field, nodes.field)
+        and len(field) >= 1
+        and field[0].astext().strip() == "github_url"
+        for field in field_list.children
+    )
+
+
+def insert_github_url(content: str, github_url: str) -> str:
+    """
+    Insert a ``:github_url:`` bibliographic field into an RST document if it
+    does not already define one.
+    """
+    bom = ""
+    if content.startswith("\ufeff"):
+        bom = "\ufeff"
+        content = content[1:]
+
+    newline = _detect_newline(content)
+    field_line = f":github_url: {github_url}{newline}"
+
+    if not content:
+        return f"{bom}{field_line}"
+
+    try:
+        document = _parse_rst_isolated(content)
+    except ValueError:
+        return _prepend_github_url(bom, field_line, newline, content)
+
+    candidate = _find_leading_field_list(document)
+    if candidate is not None:
+        if _has_github_url_field(candidate):
+            return f"{bom}{content}"
+        first_line = candidate[0].line if len(candidate) > 0 else candidate.line
+        lines = _SPLIT_LINES_RE.findall(content)
+        if first_line is not None and 1 <= first_line <= len(lines):
+            lines.insert(first_line - 1, field_line)
+            return f"{bom}{''.join(lines)}"
+
+    return _prepend_github_url(bom, field_line, newline, content)
+
+
+async def _write_extra_doc_with_github_url(
+    output: Output,
+    source_path: str,
+    dest_path: str,
+    github_url: str,
+) -> None:
+    content = await read_file(source_path, encoding="utf-8")
+    updated_content = insert_github_url(content, github_url)
+    await output.write_file(dest_path, updated_content)
+
+
 async def output_extra_docs(
     output: Output,
     extra_docs_data: Mapping[str, CollectionExtraDocsInfoT],
     squash_hierarchy: bool = False,
+    *,
+    collection_metadata: Mapping[str, AnsibleCollectionMetadata] | None = None,
+    link_data: Mapping[str, CollectionLinks] | None = None,
+    output_format: OutputFormat = OutputFormat.ANSIBLE_DOCSITE,
 ) -> None:
     """
     Write extra docs pages for the collections.
@@ -374,6 +538,9 @@ async def output_extra_docs(
     :arg squash_hierarchy: If set to ``True``, no directory hierarchy will be used.
                            Undefined behavior if documentation for multiple collections are
                            created.
+    :kwarg collection_metadata: Dictionary mapping collection names to collection metadata.
+    :kwarg link_data: Dictionary mapping collection names to collection links data.
+    :kwarg output_format: The output format to use.
     """
     flog = mlog.fields(func="output_extra_docs")
     flog.debug("Enter")
@@ -391,12 +558,51 @@ async def output_extra_docs(
                 squash_hierarchy=squash_hierarchy,
                 create_if_not_exists=True,
             )
+            eog = None
+            collection_meta = None
+            if (
+                output_format == OutputFormat.ANSIBLE_DOCSITE
+                and link_data is not None
+                and collection_metadata is not None
+            ):
+                collection_links = link_data.get(collection_name)
+                collection_meta = collection_metadata.get(collection_name)
+                if collection_links is not None and collection_meta is not None:
+                    eog = collection_links.edit_on_github
+
             for source_path, rel_path in documents:
                 dest_path = os.path.join(collection_dir, rel_path)
                 output.ensure_directory(os.path.dirname(dest_path))
-                writers.append(
-                    await pool.spawn(output.copy_file(source_path, dest_path))
-                )
+                gh_rel_path = None
+                if eog is not None and collection_meta is not None:
+                    try:
+                        rel = os.path.relpath(source_path, collection_meta.path)
+                    except ValueError:
+                        rel = None
+                    if (
+                        rel is not None
+                        and rel != ".."
+                        and not rel.startswith(f"..{os.sep}")
+                    ):
+                        gh_rel_path = Path(rel).as_posix()
+
+                if eog is not None and gh_rel_path is not None:
+                    edit_on_github_url = (
+                        f"https://github.com/{eog.repository}/"
+                        f"edit/{eog.branch}/{eog.path_prefix}{gh_rel_path}"
+                        f"{EDIT_ON_GITHUB_DESCRIPTION_QUERY}"
+                    )
+                    writers.append(
+                        await pool.spawn(
+                            _write_extra_doc_with_github_url(
+                                output, source_path, dest_path, edit_on_github_url
+                            )
+                        )
+                    )
+                else:
+                    writers.append(
+                        await pool.spawn(output.copy_file(source_path, dest_path))
+                    )
 
         await asyncio.gather(*writers)
 
