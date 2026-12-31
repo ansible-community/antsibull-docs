@@ -1,0 +1,2 @@
+minor_changes:
+  - "Insert ``:github_url:`` metadata into extra docs RST files when ``edit_on_github`` is configured in ``docs/docsite/links.yml`` and the ``ansible-docsite`` output format is used (https://github.com/ansible-community/antsibull-docs/issues/440)."
