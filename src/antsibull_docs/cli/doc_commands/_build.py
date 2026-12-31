@@ -710,7 +710,12 @@ def generate_docs_for_all_collections(  # noqa: C901  # pylint: disable=too-many
     if add_extra_docs:
         asyncio.run(
             output_extra_docs(
-                output, extra_docs_data, squash_hierarchy=squash_hierarchy
+                output,
+                extra_docs_data,
+                squash_hierarchy=squash_hierarchy,
+                collection_metadata=collection_metadata,
+                link_data=link_data,
+                output_format=output_format,
             )
         )
         flog.debug("Finished writing extra docs")
